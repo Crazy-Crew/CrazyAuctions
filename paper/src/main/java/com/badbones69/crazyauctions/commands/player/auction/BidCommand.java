@@ -155,6 +155,16 @@ public class BidCommand extends BaseCommand {
 
         result.setAmount(Math.min(amount, itemAmount));
 
+        final int resultAmount = item.getAmount();
+
+        if (resultAmount <= 1 || (resultAmount - amount) <= 0) {
+            Methods.setItemInHand(player, ItemStack.empty());
+        } else {
+            item.setAmount(resultAmount - amount);
+        }
+
+        player.saveData();
+
         this.holder.addItem(
                 player.getUniqueId(),
                 player.getName(),
@@ -171,14 +181,6 @@ public class BidCommand extends BaseCommand {
         placeholders.put("%price%", String.valueOf(arg1));
 
         Messages.added_item_to_auction.sendMessage(player, placeholders);
-
-        final int resultAmount = item.getAmount();
-
-        if (resultAmount <= 1 || (resultAmount - amount) <= 0) {
-            Methods.setItemInHand(player, ItemStack.empty());
-        } else {
-            item.setAmount(resultAmount - amount);
-        }
     }
 
     @Override
