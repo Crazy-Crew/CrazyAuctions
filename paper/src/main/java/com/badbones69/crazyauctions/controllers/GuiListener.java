@@ -34,6 +34,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Objects;
@@ -622,7 +623,7 @@ public class GuiListener implements Listener {
         if (config.getBoolean("Settings.Sounds.Toggle", false)) {
             String sound = config.getString("Settings.Sounds.Sound", "");
 
-            Sound soundToPlay = Registry.SOUNDS.get(NamespacedKey.minecraft(sound));
+            Sound soundToPlay = getSound(sound);
 
             if (soundToPlay == null) return;
 
@@ -635,11 +636,33 @@ public class GuiListener implements Listener {
 
         String sound = config.getString("Settings.Sold-Item-Sound", "");
 
-        Sound soundToPlay = Registry.SOUNDS.get(NamespacedKey.minecraft(sound));
+        Sound soundToPlay = getSound(sound);
 
         if (soundToPlay == null) return;
 
         player.playSound(player.getLocation(), soundToPlay, 1, 1);
+    }
+
+    private static Sound getSound(@NotNull String name) {
+        if (name.isBlank()) return null;
+
+        String value = name.toLowerCase(Locale.ROOT);
+
+        NamespacedKey key = NamespacedKey.fromString(value);
+
+        if (key != null) {
+            Sound sound = Registry.SOUNDS.get(key);
+
+            if (sound != null) return sound;
+        }
+
+        for (Sound sound : Registry.SOUNDS) {
+            NamespacedKey soundKey = Registry.SOUNDS.getKey(sound);
+
+            if (soundKey != null && soundKey.getKey().replace('.', '_').equals(value)) return sound;
+        }
+
+        return null;
     }
 
     @EventHandler
@@ -1098,6 +1121,11 @@ public class GuiListener implements Listener {
                     OfflinePlayer sellerPlayer = Methods.getOfflinePlayer(seller);
                     support.addMoney(sellerPlayer, cost);
 
+                    player.getInventory().addItem(i);
+
+                    data.set("Items." + ID, null);
+                    FileKeys.data.save();
+
                     String tax = String.valueOf(taxAmount);
                     String taxedPrice = String.valueOf(cost);
 
@@ -1121,11 +1149,6 @@ public class GuiListener implements Listener {
 
                         playSoldSound(auctioneer);
                     }
-
-                    player.getInventory().addItem(i);
-
-                    data.set("Items." + ID, null);
-                    FileKeys.data.save();
 
                     playClick(player);
 
